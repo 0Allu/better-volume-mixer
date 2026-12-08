@@ -10,15 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Read user count
+      - name: Make badge
         run: |
           users=$(curl -fsSL https://mods.windhawk.net/catalog.json | jq -r '.mods["better-volume-mixer"].details.users')
           [ "$users" != "null" ] || exit 1
           mkdir -p .github/badges
-          printf '{"schemaVersion":1,"label":"users","message":"%s","color":"blue"}\n' "$users" > .github/badges/users.json
+          curl -fsSL "https://img.shields.io/badge/users-${users}-blue?style=for-the-badge" -o .github/badges/users.svg
       - name: Commit if changed
         run: |
-          git add .github/badges/users.json
+          git add .github/badges/users.svg
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
