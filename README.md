@@ -1,6 +1,6 @@
 # Better Volume Mixer
 
-![Users](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmods.windhawk.net%2Fcatalog.json&query=%24.mods%5B'better-volume-mixer'%5D.details.users&label=users&style=for-the-badge)
+![Users](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2F0Allu%2Fbetter-volume-mixer%2Fmain%2F.github%2Fbadges%2Fusers.json&style=for-the-badge)
 
 [Official Windhawk mod repository](https://github.com/ramensoftware/windhawk-mods/blob/main/mods/better-volume-mixer.wh.cpp)
 
