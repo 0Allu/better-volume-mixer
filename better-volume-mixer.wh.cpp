@@ -2,7 +2,7 @@
 // @id           better-volume-mixer
 // @name         Better Volume Mixer
 // @description  A customizable volume mixer for master and per-app volume, right from the system tray
-// @version      1.6.4
+// @version      1.6.8
 // @author       0Allu
 // @github       https://github.com/0Allu
 // @homepage     https://github.com/0Allu/better-volume-mixer
@@ -23,16 +23,6 @@ and the playback device from the system tray.
 
 Click the speaker icon in the system tray to open or close the mixer. If it is
 hidden, open the tray overflow menu and drag the icon onto the taskbar.
-
-## Dismissal behavior
-
-If the mixer closes prematurely over fullscreen applications, turn off
-**Close when focus is lost** and enable **Close on outside click** and
-**Close on app switch** in the mod settings. These independent options
-allow dismissal without requiring successful initial foreground activation.
-App-switch dismissal waits for the opening transition to settle. Native
-context menus retain their normal dismissal behavior. Existing installations
-may need to update their saved settings.
 
 ## Features
 
@@ -57,6 +47,7 @@ may need to update their saved settings.
 * Full-name tooltips for shortened app and device names
 * Compact mode
 * Light, dark, and system themes
+* Optional accent-colored background that matches the taskbar
 * Windows 11 and Windows 10 visual styles
 * Background transparency, blur, and animations
 * Configurable apps per page
@@ -69,6 +60,16 @@ You can change most of the mixer's look and behavior in the mod settings.
 
 Some features might not work while an elevated (administrator) program has the
 focus.
+
+## Dismissal behavior
+
+If the mixer closes prematurely over fullscreen applications, turn off
+**Close when focus is lost** and enable **Close on outside click** and
+**Close on app switch** in the mod settings. These independent options
+allow dismissal without requiring successful initial foreground activation.
+App-switch dismissal waits for the opening transition to settle. Native
+context menus retain their normal dismissal behavior. Existing installations
+may need to update their saved settings.
 
 ## Hide the Windows volume icon
 
@@ -96,6 +97,9 @@ and enable **Hide volume icon** in its settings.
   $options:
   - windows11: Windows 11
   - windows10: Windows 10
+- accentBackground: false
+  $name: Accent color background
+  $description: Match the taskbar's accent color when "Show accent color on Start and taskbar" is on in Windows. Otherwise the theme colors are used.
 - backgroundOpacity: 85
   $name: Background opacity
   $description: 0 to 100 percent. Text and controls stay opaque.
@@ -152,7 +156,7 @@ and enable **Hide volume icon** in its settings.
 - closeOnOutsideClick: true
   $name: Close on outside click
   $description: Close the mixer when you click outside it, even if it never received focus. The tray icon keeps its usual toggle behavior.
-- closeOnAppSwitch: true
+- closeOnAppSwitch: false
   $name: Close on app switch
   $description: Close when the foreground window changes after opening (for example Alt+Tab or Start). Does not close just because initial activation fails.
 - closeButton: true
@@ -333,12 +337,13 @@ struct CustomApp {
 struct Settings {
     std::wstring theme = L"system";
     bool windows10Style = false;
+    bool accentBackground = false;
     bool showAllSessions = false;
     bool compactMode = false;
     bool windowBorder = true;
     bool closeWhenFocusIsLost = false;
     bool closeOnOutsideClick = true;
-    bool closeOnAppSwitch = true;
+    bool closeOnAppSwitch = false;
     bool closeButton = true;
     bool trayPercent = false;
     int trayNumberSize = 100;
@@ -704,6 +709,7 @@ void LoadSettings() {
     WindhawkUtils::StringSetting style =
         WindhawkUtils::StringSetting::make(L"visualStyle");
     g_settings.windows10Style = wcscmp(style.get(), L"windows10") == 0;
+    g_settings.accentBackground = Wh_GetIntSetting(L"accentBackground") != 0;
 
     g_settings.showAllSessions =
         Wh_GetIntSetting(L"showAllSessions") != 0;
@@ -1069,12 +1075,51 @@ bool ReadAccentShade(int index, COLORREF* color) {
     return true;
 }
 
+// The color of Start and the taskbar, while Windows shows the accent color on
+// them. Windows only offers that in dark mode, but the registry value can
+// outlast a switch to light mode, so check both.
+bool ReadTaskbarAccent(COLORREF* color) {
+    PCWSTR personalize =
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+    DWORD prevalence = 0, lightSystem = 0, size = sizeof(DWORD);
+    if (RegGetValueW(HKEY_CURRENT_USER, personalize, L"ColorPrevalence", RRF_RT_REG_DWORD,
+                     nullptr, &prevalence, &size) != ERROR_SUCCESS || !prevalence) {
+        return false;
+    }
+    size = sizeof(DWORD);
+    RegGetValueW(HKEY_CURRENT_USER, personalize, L"SystemUsesLightTheme", RRF_RT_REG_DWORD,
+                 nullptr, &lightSystem, &size);
+    if (lightSystem) return false;
+    // ABGR, so the low three bytes are a COLORREF. It is the palette's
+    // darker shade at index 4.
+    DWORD value = 0;
+    size = sizeof(value);
+    if (RegGetValueW(HKEY_CURRENT_USER,
+            L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent",
+            L"StartColorMenu", RRF_RT_REG_DWORD, nullptr, &value, &size) == ERROR_SUCCESS) {
+        *color = value & 0x00FFFFFF;
+        return true;
+    }
+    return ReadAccentShade(4, color);
+}
+
+int ColorLuma(COLORREF color) {
+    return (GetRValue(color) * 299 + GetGValue(color) * 587 + GetBValue(color) * 114) / 1000;
+}
+
 void ClearTextCache();
+COLORREF MixColor(COLORREF from, COLORREF to, float amount);
 
 void UpdateTheme() {
     ClearTextCache();
-    bool light = g_settings.theme == L"light" ||
-                 (g_settings.theme == L"system" && WindowsUsesLightTheme());
+    COLORREF taskbar = 0;
+    bool accentBackground = g_settings.accentBackground && ReadTaskbarAccent(&taskbar);
+    // On the accent color, the theme follows its brightness so the text stays
+    // readable, the way the taskbar's own text does.
+    bool light = accentBackground
+        ? ColorLuma(taskbar) > 140
+        : g_settings.theme == L"light" ||
+          (g_settings.theme == L"system" && WindowsUsesLightTheme());
     g_lightTheme = light;
 
     DWORD colorization = 0;
@@ -1104,11 +1149,8 @@ void UpdateTheme() {
                        accent, RGB(140, 140, 140),
                        RGB(69, 69, 69), sliderFill};
         }
-        return;
-    }
-
-    // The slider thumb uses the native Windows 11 solid control color.
-    if (light) {
+    } else if (light) {
+        // The slider thumb uses the native Windows 11 solid control color.
         g_theme = {RGB(247, 248, 250), RGB(255, 255, 255),
                    RGB(27, 31, 38), RGB(98, 105, 117),
                    accent, RGB(115, 122, 134),
@@ -1118,6 +1160,13 @@ void UpdateTheme() {
                    RGB(242, 244, 248), RGB(159, 168, 183),
                    accent, RGB(138, 146, 159),
                    RGB(69, 69, 69), sliderFill};
+    }
+
+    if (accentBackground) {
+        // The panels stand out from the background by about as much as the
+        // theme's own gray ones do.
+        g_theme.background = taskbar;
+        g_theme.panel = MixColor(taskbar, RGB(255, 255, 255), light ? 0.4f : 0.07f);
     }
 }
 
@@ -6635,6 +6684,12 @@ LRESULT CALLBACK WindowProc(HWND hWnd, UINT message, WPARAM wParam,
             // Refresh it immediately when Windows changes the system accent,
             // even when the mixer itself is forced to the light or dark theme.
             UpdateTheme();
+            if (g_settings.accentBackground) {
+                // The background can change too, and with it the frosted
+                // glass tint and the text color of the master icon.
+                ApplyBackdropBlur(hWnd);
+                RefreshMasterIcons(hWnd, true);
+            }
             InvalidateRect(hWnd, nullptr, FALSE);
             break;
 
