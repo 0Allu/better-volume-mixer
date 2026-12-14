@@ -6,21 +6,34 @@
 
 [Official Windhawk mod website](https://windhawk.net/mods/better-volume-mixer)
 
-A compact volume mixer for Windows 11. Change master volume, each app's volume and the playback device from the system tray.
+A compact volume mixer for Windows 11. Change master volume, each app's volume
+and the playback device from the system tray.
 
 ![Better Volume Mixer demo](https://raw.githubusercontent.com/0Allu/better-volume-mixer/main/assets/better-volume-mixer.png)
 
 Click the speaker icon in the system tray to open or close the mixer. If it is
 hidden, open the tray overflow menu and drag the icon onto the taskbar.
 
+## Dismissal behavior
+
+If the mixer closes prematurely over fullscreen applications, turn off
+**Close when focus is lost** and enable **Close on outside click** and
+**Close on app switch** in the mod settings. These independent options
+allow dismissal without requiring successful initial foreground activation.
+App-switch dismissal waits for the opening transition to settle. Native
+context menus retain their normal dismissal behavior. Existing installations
+may need to update their saved settings.
+
 ## Features
 
 * Master and per-app volume controls
-* Quick playback device switching
+* Quick playback device switching, with an option to switch the communication
+  device too
 * Mute buttons and middle-click mute, or click an app's icon to mute it
 * Optional alert sound when you change the volume
 * Muted master-volume indicator in the mixer
 * Tray icon that shows the master volume level
+* Optionally show the volume percentage as the tray icon, with adjustable size
 * Middle-click the tray icon to toggle master mute
 * Scroll over the tray icon to change master volume
 * Mouse-wheel volume adjustment
@@ -42,7 +55,7 @@ Temporary hides last until the mod restarts. To undo them sooner, right-click
 the tray icon and choose **Restore temporarily hidden sources**. Hiding a source
 does not mute it.
 
-Most appearance and behavior options can be changed from the mod settings.
+You can change most of the mixer's look and behavior in the mod settings.
 
 Some features might not work while an elevated (administrator) program has the
 focus.
