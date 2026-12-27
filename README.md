@@ -24,7 +24,7 @@ hidden, open the tray overflow menu and drag the icon onto the taskbar.
 * Muted master-volume indicator in the mixer
 * Tray icon that shows the master volume level
 * Optionally show the volume percentage as the tray icon, with adjustable size
-* Use your own .ico, .svg or image file as the tray icon
+* Use your own .ico, .svg or image file as the tray icon, or a folder with one for each volume level
 * Middle-click the tray icon to toggle master mute
 * Scroll over the tray icon to change master volume
 * Mouse-wheel volume adjustment
@@ -51,6 +51,22 @@ You can change most of the mixer's look and behavior in the mod settings.
 
 Some features might not work while an elevated (administrator) program has the
 focus.
+
+## Custom tray icons
+
+Set **Custom tray icon** to a single file to always show that icon, or to a
+folder to change the icon with the volume. In a folder, name the files after the
+levels they are for:
+
+* `muted`
+* `zero`: 0%
+* `low`: 1 to 32%
+* `medium`: 33 to 65%
+* `high`: 66% and up
+
+For example, `low.ico` or `low.svg`. You don't need all of them. If a level has
+no icon, the closest one is used, and without `muted` the default mute icon
+shows. Save the settings again after changing the files.
 
 ## Dismissal behavior
 
